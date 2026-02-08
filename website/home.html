@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City Limits - Festival Schedule</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f8dfba;
+            min-height: 100vh;
+            color: #3e4034;
+            line-height: 1.6;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: #f8ded6;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(43, 43, 35, 0.3);
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            transform: scale(0.8);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #3e4034;
+        }
+
+        .modal p {
+            color: #3e4034;
+            margin-bottom: 25px;
+            font-size: 16px;
+            opacity: 0.8;
+        }
+
+        .modal input[type="text"] {
+            width: 100%;
+            padding: 15px 20px;
+            border: 3px solid #6777B6;
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+            background: #fcf0d2;
+        }
+
+        .modal input[type="text"]:focus {
+            outline: none;
+            border-color: #D17089;
+        }
+
+        .modal button {
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .modal .submit-btn {
+            background: #D17089;
+            color: white;
+        }
+
+        .modal .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(209, 112, 137, 0.4);
+        }
+
+        .header {
+            background: #3e4034;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(43, 43, 35, 0.3);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #fcf0d2;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 4px rgba(43, 43, 35, 0.3);
+        }
+
+        .header h1 span {
+            color: #D17089;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .header-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.3s;
+        }
+
+        .header-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .header-btn.add-event {
+            background: #D17089;
+        }
+
+        .header-btn.manage-categories {
+            background: #6777B6;
+        }
+
+        .header-btn img {
+            width: 60%;
+            height: 60%;
+            object-fit: contain;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .date-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #4b4b41;
+            border-color: #D17089;
+            border-width: 100px;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(43, 43, 35, 0.1);
+        }
+
+        .date-header h2 {
+            font-size: 40px;
+            color: #fdf4d5;
+            margin-bottom: 5px;
+        }
+
+        .date-header p {
+            color: #fdf4d5;
+            font-size: 20px;
+            opacity: 0.8;
+        }
+
+        .schedule-container {
+            overflow-x: auto;
+            padding-bottom: 20px;
+        }
+
+        .schedule-grid {
+            display: grid;
+            gap: 0;
+            min-width: 600px;
+        }
+
+        .time-column {
+            background: #4b4b41;
+            border-radius: 12px 0 0 12px;
+            border-width: 100px;
+            border-color: #D17089;
+            position: sticky;
+            left: 0;
+            z-index: 10;
+        }
+
+        .time-slot {
+            height: 80px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-end;
+            padding-right: 15px;
+            position: relative;
+        }
+
+        .time-slot::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: rgba(216, 86, 14, 0.1);
+        }
+
+        .time-label {
+            text-align: right;
+        }
+
+        .time-label .hour {
+            font-size: 20px;
+            font-weight: 700;
+            color: #fdf4d5;
+        }
+
+        .time-label .period {
+            font-size: 15px;
+            color: #fdf4d5;
+            font-weight: 500;
+            opacity: 0.7;
+        }
+
+        .category-column {
+            background: rgba(239, 123, 171, 0.3);
+            min-width: 180px;
+            position: relative;
+        }
+
+        .category-column:nth-child(even) {
+            background: rgba(123, 202, 239, 0.5);
+        }
+
+        .category-header {
+            background: #70a9d1;
+            padding: 15px;
+            text-align: center;
+            border-radius: 12px 12px 0 0;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .category-header:nth-child(2n) {
+            background: #a8c8e8;
+        }
+
+        .category-header:nth-child(3n) {
+            background: #CBD183;
+        }
+
+        .category-header h3 {
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .category-events {
+            position: relative;
+            height: 1440px;
+            margin-top: 60px;
+        }
+
+        .time-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: rgba(216, 86, 14, 0.08);
+            pointer-events: none;
+        }
+
+        .event-card {
+            background: #fcf3ba;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(43, 43, 35, 0.08);
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            border-left: 4px solid #D17089;
+            transition: transform 0.3s, box-shadow 0.3s;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .event-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(43, 43, 35, 0.15);
+            z-index: 10;
+        }
+
+        .event-card .event-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #3e4034;
+            margin-bottom: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .event-card .event-time {
+            font-size: 11px;
+            color: #D17089;
+            font-weight: 600;
+        }
+
+        .event-card .delete-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: none;
+            background: #6777B6;
+            color: white;
+            cursor: pointer;
+            font-size: 11px;
+            line-height: 1;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .event-card:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .event-card .delete-btn:hover {
+            background: #D17089;
+        }
+
+        .event-form .form-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .event-form label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #3e4034;
+            font-size: 14px;
+        }
+
+        .event-form input,
+        .event-form select,
+        .event-form textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 3px solid #6777B6;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+            background: #EFCE7B;
+        }
+
+        .event-form input:focus,
+        .event-form select:focus,
+        .event-form textarea:focus {
+            outline: none;
+            border-color: #D17089;
+        }
+
+        .event-form textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .event-form .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .event-form .cancel-btn {
+            background: #6777B6;
+            color: white;
+        }
+
+        .event-form .cancel-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(103, 119, 182, 0.4);
+        }
+
+        .category-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .category-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            background: #EFCE7B;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #6777B6;
+        }
+
+        .category-item input[type="text"] {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #6777B6;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #EFCE7B;
+        }
+
+        .category-item .color-indicator {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #6777B6;
+            box-shadow: 0 2px 5px rgba(43, 43, 35, 0.2);
+        }
+
+        .category-item button {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            background: #6777B6;
+            color: white;
+        }
+
+        .add-category-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .add-category-form input {
+            flex: 1;
+        }
+
+        .add-category-form button {
+            padding: 12px 20px;
+            background: #D17089;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .add-category-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(209, 112, 137, 0.4);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #3e4034;
+            grid-column: 1 / -1;
+        }
+
+        .empty-state .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #3e4034;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #3e4034;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+                flex: 1;
+                min-width: 200px;
+            }
+
+            .header-buttons {
+                order: 2;
+            }
+
+            .header-btn {
+                width: 40px;
+                height: 40px;
+            }
+
+            .container {
+                padding: 15px 10px;
+            }
+
+            .schedule-container {
+                margin: 0 -10px;
+                padding: 0 10px;
+            }
+
+            .category-column {
+                min-width: 160px;
+            }
+
+            .category-header h3 {
+                font-size: 13px;
+            }
+
+            .time-label .hour {
+                font-size: 12px;
+            }
+
+            .time-label .period {
+                font-size: 10px;
+            }
+
+            .modal {
+                padding: 25px;
+            }
+
+            .modal h2 {
+                font-size: 22px;
+            }
+
+            .time-slot {
+                height: 60px;
+            }
+
+            .category-events {
+                height: 1080px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .category-column {
+                min-width: 140px;
+            }
+
+            .event-card .delete-btn {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .event-card {
+            animation: fadeIn 0.3s ease forwards;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="modal-overlay" id="nameModal">
+        <div class="modal">
+            <h2>Welcome to City Limits!</h2>
+            <p>What's your name for today's festival?</p>
+            <input type="text" id="userNameInput" placeholder="Enter your name" maxlength="30">
+            <button class="submit-btn" id="nameSubmitBtn">Enter Festival</button>
+        </div>
+    </div>
+    <div class="modal-overlay" id="eventModal">
+        <div class="modal">
+            <h2>Add New Event</h2>
+            <form class="event-form" id="eventForm">
+                <div class="form-group">
+                    <label for="eventName">Event Name</label>
+                    <input type="text" id="eventName" placeholder="e.g., Morning Yoga" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventTime">Start Time</label>
+                    <input type="time" id="eventTime" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventDuration">Duration</label>
+                    <select id="eventDuration" required>
+                        <option value="15">15 minutes</option>
+                        <option value="30" selected>30 minutes</option>
+                        <option value="45">45 minutes</option>
+                        <option value="60">1 hour</option>
+                        <option value="90">1.5 hours</option>
+                        <option value="120">2 hours</option>
+                        <option value="180">3 hours</option>
+                        <option value="240">4 hours</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="eventCategory">Category / Stage</label>
+                    <select id="eventCategory" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="eventNotes">Notes (Optional)</label>
+                    <textarea id="eventNotes" placeholder="Add any notes..."></textarea>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="modal submit-btn cancel-btn" id="eventCancelBtn">Cancel</button>
+                    <button type="submit" class="submit-btn">Add Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="modal-overlay" id="categoryModal">
+        <div class="modal">
+            <h2>Manage Categories</h2>
+            <p>Create, rename, or delete your festival stages</p>
+            <div class="category-list" id="categoryList"></div>
+            <div class="add-category-form">
+                <input type="text" id="newCategoryInput" placeholder="New category name" maxlength="20">
+                <button type="button" id="addCategoryBtn">Add</button>
+            </div>
+            <div class="btn-group" style="margin-top: 20px;">
+                <button type="button" class="submit-btn" id="closeCategoryBtn">Done</button>
+            </div>
+        </div>
+    </div>
+    <header class="header">
+        <h1><span id="headerName">Festival</span> City Limits</h1>
+        <div class="header-buttons">
+            <button class="header-btn manage-categories" id="manageCategoriesBtn" title="Manage Categories">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M3 4h18v2H3V4zm0 7h18v2H3v-2zm0 7h18v2H3v-2z'/%3E%3C/svg%3E"
+                    alt="Categories">
+            </button>
+            <button class="header-btn add-event" id="addEventBtn" title="Add New Event">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E"
+                    alt="Add Event">
+            </button>
+        </div>
+    </header>
+    <main class="container">
+        <div class="date-header">
+            <h2 id="currentDate">Today's Lineup</h2>
+            <p id="dateDisplay"></p>
+        </div>
+        <div class="schedule-container">
+            <div class="schedule-grid" id="scheduleGrid"></div>
+        </div>
+    </main>
+    <footer class="footer">
+        <p>Your personal festival schedule</p>
+    </footer>
+    <script>
+        const nameModal = document.getElementById('nameModal');
+        const eventModal = document.getElementById('eventModal');
+        const categoryModal = document.getElementById('categoryModal');
+        const userNameInput = document.getElementById('userNameInput');
+        const nameSubmitBtn = document.getElementById('nameSubmitBtn');
+        const headerName = document.getElementById('headerName');
+        const dateDisplay = document.getElementById('dateDisplay');
+        const scheduleGrid = document.getElementById('scheduleGrid');
+        const addEventBtn = document.getElementById('addEventBtn');
+        const manageCategoriesBtn = document.getElementById('manageCategoriesBtn');
+        const eventForm = document.getElementById('eventForm');
+        const eventCancelBtn = document.getElementById('eventCancelBtn');
+        const eventCategorySelect = document.getElementById('eventCategory');
+        const categoryList = document.getElementById('categoryList');
+        const newCategoryInput = document.getElementById('newCategoryInput');
+        const addCategoryBtn = document.getElementById('addCategoryBtn');
+        const closeCategoryBtn = document.getElementById('closeCategoryBtn');
+        let userName = '';
+        let categories = [];
+        let events = [];
+        const categoryColors = ['#D17089', '#6777B6', '#CBD183', '#D17089', '#6777B6', '#a7ae5c', '#D17089', '#6777B6'];
+        const START_HOUR = 6;
+        const END_HOUR = 23;
+        const TOTAL_MINUTES = (END_HOUR - START_HOUR) * 60;
+
+        function init() {
+            const savedName = localStorage.getItem('cityLimitsUserName');
+            const savedCategories = localStorage.getItem('cityLimitsCategories');
+            categories = savedCategories ? JSON.parse(savedCategories) : [
+                { id: 'cat_1', name: 'Main Stage', color: '#D17089' },
+                { id: 'cat_2', name: 'Work', color: '#6777B6' },
+                { id: 'cat_3', name: 'Self-Care', color: '#a7ae5c' }
+            ];
+            const savedEvents = localStorage.getItem('cityLimitsEvents');
+            events = savedEvents ? JSON.parse(savedEvents) : [];
+            const now = new Date();
+            dateDisplay.textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            if (savedName) {
+                userName = savedName;
+                updateHeaderTitle();
+                renderSchedule();
+            } else {
+                showModal(nameModal);
+            }
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            nameSubmitBtn.addEventListener('click', handleNameSubmit);
+            userNameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleNameSubmit(); });
+            addEventBtn.addEventListener('click', () => { updateCategorySelect(); showModal(eventModal); });
+            manageCategoriesBtn.addEventListener('click', () => { renderCategoryList(); showModal(categoryModal); });
+            eventCancelBtn.addEventListener('click', () => hideModal(eventModal));
+            closeCategoryBtn.addEventListener('click', () => hideModal(categoryModal));
+            eventForm.addEventListener('submit', handleEventSubmit);
+            addCategoryBtn.addEventListener('click', handleAddCategory);
+            newCategoryInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleAddCategory(); });
+            [nameModal, eventModal, categoryModal].forEach(modal => {
+                modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(modal); });
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    hideModal(nameModal);
+                    hideModal(eventModal);
+                    hideModal(categoryModal);
+                }
+            });
+        }
+
+        function showModal(modal) {
+            modal.classList.add('active');
+            if (modal === nameModal) setTimeout(() => userNameInput.focus(), 100);
+            else if (modal === categoryModal) setTimeout(() => newCategoryInput.focus(), 100);
+            else if (modal === eventModal) setTimeout(() => document.getElementById('eventName').focus(), 100);
+        }
+        function hideModal(modal) { modal.classList.remove('active'); }
+
+        function handleNameSubmit() {
+            const name = userNameInput.value.trim();
+            if (name) {
+                userName = name;
+                localStorage.setItem('cityLimitsUserName', name);
+                updateHeaderTitle();
+                hideModal(nameModal);
+                renderSchedule();
+            } else {
+                userNameInput.style.borderColor = '#D17089';
+                setTimeout(() => userNameInput.style.borderColor = '#6777B6', 500);
+            }
+        }
+        function updateHeaderTitle() { headerName.textContent = userName; }
+
+        function updateCategorySelect() {
+            eventCategorySelect.innerHTML = categories.map(cat =>
+                `<option value="${cat.id}">${escapeHtml(cat.name)}</option>`
+            ).join('');
+        }
+
+        function renderCategoryList() {
+            if (categories.length === 0) {
+                categoryList.innerHTML = '<div style="text-align: center; padding: 20px; color: #3e4034;">No categories yet!</div>';
+                return;
+            }
+            categoryList.innerHTML = categories.map(cat => `
+                <div class="category-item" data-id="${cat.id}">
+                    <div class="color-indicator" style="background: ${cat.color}"></div>
+                    <input type="text" value="${escapeHtml(cat.name)}" data-id="${cat.id}" onchange="renameCategory('${cat.id}', this.value)">
+                    <button onclick="deleteCategory('${cat.id}')" title="Delete">×</button>
+                </div>
+            `).join('');
+        }
+
+        function handleAddCategory() {
+            const name = newCategoryInput.value.trim();
+            if (name) {
+                const newCat = { id: 'cat_' + Date.now(), name: name, color: categoryColors[categories.length % categoryColors.length] };
+                categories.push(newCat);
+                localStorage.setItem('cityLimitsCategories', JSON.stringify(categories));
+                renderCategoryList();
+                updateCategorySelect();
+                renderSchedule();
+                newCategoryInput.value = '';
+            } else {
+                newCategoryInput.style.borderColor = '#D17089';
+                setTimeout(() => newCategoryInput.style.borderColor = '#6777B6', 500);
+            }
+        }
+
+        function renameCategory(categoryId, newName) {
+            const category = categories.find(c => c.id === categoryId);
+            if (category && newName.trim()) {
+                category.name = newName.trim();
+                localStorage.setItem('cityLimitsCategories', JSON.stringify(categories));
+                updateCategorySelect();
+                renderSchedule();
+            }
+        }
+
+        function deleteCategory(categoryId) {
+            if (categories.length <= 1) { alert('You need at least one category!'); return; }
+            categories = categories.filter(c => c.id !== categoryId);
+            events = events.filter(e => e.categoryId !== categoryId);
+            localStorage.setItem('cityLimitsCategories', JSON.stringify(categories));
+            localStorage.setItem('cityLimitsEvents', JSON.stringify(events));
+            renderCategoryList();
+            updateCategorySelect();
+            renderSchedule();
+        }
+
+        function handleEventSubmit(e) {
+            e.preventDefault();
+            const eventName = document.getElementById('eventName').value.trim();
+            const eventTime = document.getElementById('eventTime').value;
+            const eventDuration = document.getElementById('eventDuration').value;
+            const eventCategory = document.getElementById('eventCategory').value;
+            const eventNotes = document.getElementById('eventNotes').value.trim();
+            if (eventName && eventTime && eventCategory) {
+                const newEvent = {
+                    id: Date.now(),
+                    name: eventName,
+                    time: eventTime,
+                    duration: parseInt(eventDuration),
+                    categoryId: eventCategory,
+                    notes: eventNotes
+                };
+                events.push(newEvent);
+                localStorage.setItem('cityLimitsEvents', JSON.stringify(events));
+                renderSchedule();
+                eventForm.reset();
+                hideModal(eventModal);
+            }
+        }
+
+        function deleteEvent(eventId) {
+            events = events.filter(event => event.id !== eventId);
+            localStorage.setItem('cityLimitsEvents', JSON.stringify(events));
+            renderSchedule();
+        }
+
+        function convertTo12Hour(time24) {
+            const [hours, minutes] = time24.split(':');
+            let hour = parseInt(hours);
+            const period = hour >= 12 ? 'PM' : 'AM';
+            if (hour === 0) hour = 12;
+            else if (hour > 12) hour -= 12;
+            return `${hour}:${minutes} ${period}`;
+        }
+
+        function formatDuration(minutes) {
+            if (minutes < 60) return `${minutes} min`;
+            if (minutes === 60) return '1h';
+            if (minutes === 90) return '1.5h';
+            if (minutes === 120) return '2h';
+            if (minutes === 180) return '3h';
+            if (minutes === 240) return '4h';
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            return mins === 0 ? `${hours}h` : `${hours}h ${mins}m`;
+        }
+
+        function getMinutesFromTime(time24) {
+            const [hours, minutes] = time24.split(':');
+            return parseInt(hours) * 60 + parseInt(minutes);
+        }
+
+        function adjustColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+            const G = Math.min(255, Math.max(0, (num >> 8 & 0x00FF) + amt));
+            const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+            return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function renderSchedule() {
+            scheduleGrid.innerHTML = '';
+            if (events.length === 0 && categories.length > 0) {
+                scheduleGrid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><div class="icon">📅</div><h3>No Events Yet!</h3><p>Click the + button to add your first event</p></div>';
+                return;
+            }
+            const numColumns = 1 + categories.length;
+            scheduleGrid.style.gridTemplateColumns = `70px repeat(${numColumns - 1}, 1fr)`;
+            const isMobile = window.innerWidth <= 768;
+            const slotHeight = isMobile ? 60 : 80;
+            const timelineHeight = TOTAL_MINUTES * (slotHeight / 60);
+            const headerHeight = 60;
+
+            const timeHeaderSpacer = document.createElement('div');
+            timeHeaderSpacer.className = 'time-column';
+            timeHeaderSpacer.style.height = headerHeight + 'px';
+            timeHeaderSpacer.style.borderRadius = '12px 0 0 0';
+            scheduleGrid.appendChild(timeHeaderSpacer);
+
+            categories.forEach(cat => {
+                const header = document.createElement('div');
+                header.className = 'category-header';
+                header.style.background = cat.color;
+                header.innerHTML = `<h3>${escapeHtml(cat.name)}</h3>`;
+                scheduleGrid.appendChild(header);
+            });
+
+            const timeColumn = document.createElement('div');
+            timeColumn.className = 'time-column';
+            for (let hour = START_HOUR; hour <= END_HOUR; hour++) {
+                const timeSlot = document.createElement('div');
+                timeSlot.className = 'time-slot';
+                timeSlot.style.height = slotHeight + 'px';
+                const period = hour >= 12 ? 'PM' : 'AM';
+                const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+                timeSlot.innerHTML = `<div class="time-label"><span class="hour">${displayHour}</span><span class="period">:00 ${period}</span></div>`;
+                timeColumn.appendChild(timeSlot);
+            }
+            scheduleGrid.appendChild(timeColumn);
+
+            categories.forEach(cat => {
+                const eventsColumn = document.createElement('div');
+                eventsColumn.className = 'category-column';
+                eventsColumn.style.height = (headerHeight + timelineHeight) + 'px';
+                const eventsContainer = document.createElement('div');
+                eventsContainer.className = 'category-events';
+                eventsContainer.style.height = timelineHeight + 'px';
+
+                for (let hour = START_HOUR + 1; hour <= END_HOUR; hour++) {
+                    const line = document.createElement('div');
+                    line.className = 'time-line';
+                    const minutesFromStart = (hour - START_HOUR) * 60;
+                    line.style.top = minutesFromStart * (slotHeight / 60) + 'px';
+                    eventsContainer.appendChild(line);
+                }
+
+                const categoryEvents = events.filter(e => e.categoryId === cat.id);
+                categoryEvents.forEach(event => {
+                    const eventStart = getMinutesFromTime(event.time);
+                    const eventEnd = eventStart + event.duration;
+                    if (eventEnd > START_HOUR * 60 && eventStart < END_HOUR * 60 + 60) {
+                        const card = document.createElement('div');
+                        card.className = 'event-card';
+                        const startOffset = Math.max(0, eventStart - START_HOUR * 60);
+                        const visibleStart = Math.max(START_HOUR * 60, eventStart);
+                        const visibleEnd = Math.min(END_HOUR * 60 + 60, eventEnd);
+                        const visibleDuration = visibleEnd - visibleStart;
+                        const top = startOffset * (slotHeight / 60);
+                        const height = visibleDuration * (slotHeight / 60);
+                        card.style.top = top + 'px';
+                        card.style.height = Math.max(height, 25) + 'px';
+                        card.style.borderLeftColor = cat.color;
+                        const formattedTime = convertTo12Hour(event.time);
+                        const formattedDuration = formatDuration(event.duration);
+                        card.innerHTML = `<button class="delete-btn" onclick="deleteEvent(${event.id})">×</button><div class="event-name">${escapeHtml(event.name)}</div><div class="event-time">${formattedTime} (${formattedDuration})</div>`;
+                        eventsContainer.appendChild(card);
+                    }
+                });
+                eventsColumn.appendChild(eventsContainer);
+                scheduleGrid.appendChild(eventsColumn);
+            });
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
